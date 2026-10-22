@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Atsispaudimų iššūkis</title>
+<meta name="theme-color" content="#0f1115">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💪</text></svg>">
+<style>
+  :root{
+    --bg:#0f1115; --card:#1a1d24; --line:#2a2e38; --text:#f2f4f8; --muted:#8b93a3;
+    --accent:#ff6b35; --good:#3ecf8e; --bad:#ff4d6d;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+  main{max-width:460px;margin:0 auto;padding:20px 16px 48px}
+  header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:16px}
+  h1{font-size:20px;margin:0;letter-spacing:.3px}
+  .day{color:var(--muted);font-size:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:14px}
+  .ringwrap{position:relative;width:230px;height:230px;margin:6px auto 10px}
+  .ringwrap svg{transform:rotate(-90deg)}
+  .ringtxt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+  .big{font-size:64px;font-weight:800;line-height:1}
+  .lbl{color:var(--muted);font-size:14px;margin-top:6px}
+  .sub{text-align:center;color:var(--muted);font-size:15px}
+  .sub b{color:var(--text)}
+  .btns{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+  button{font:inherit;border:0;border-radius:12px;padding:14px 0;font-weight:700;font-size:17px;
+    background:#262a33;color:var(--text);cursor:pointer}
+  button:active{transform:scale(.97)}
+  .primary{background:var(--accent);color:#fff}
+  .row{display:flex;gap:8px;margin-top:8px}
+  .row input{flex:1;min-width:0}
+  input{font:inherit;font-size:17px;padding:12px;border-radius:12px;border:1px solid var(--line);
+    background:#12141a;color:var(--text)}
+  .row button{padding:0 18px}
+  .ghost{background:transparent;color:var(--muted);font-weight:500;font-size:14px;padding:8px 0;width:100%;margin-top:6px}
+  .debt{display:flex;justify-content:space-between;align-items:center}
+  .debt .n{font-size:40px;font-weight:800}
+  .debt.has .n{color:var(--bad)} .debt.zero .n{color:var(--good)}
+  .note{color:var(--muted);font-size:13px;margin-top:6px}
+  h2{font-size:15px;margin:0 0 10px;color:var(--muted);font-weight:600}
+  .hist{list-style:none;margin:0;padding:0}
+  .hist li{display:flex;justify-content:space-between;padding:10px 2px;border-top:1px solid var(--line);font-size:15px;cursor:pointer}
+  .hist li:first-child{border-top:0}
+  .ok{color:var(--good)} .miss{color:var(--bad)}
+  details summary{cursor:pointer;color:var(--muted);font-size:15px}
+  label{display:block;font-size:14px;color:var(--muted);margin:12px 0 4px}
+  label input{width:100%;margin-top:4px}
+  .danger{background:transparent;border:1px solid var(--bad);color:var(--bad);width:100%;margin-top:16px;font-size:15px;padding:10px}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#fff;color:#000;padding:10px 16px;
+    border-radius:999px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>💪 Atsispaudimų iššūkis</h1>
+    <span class="day" id="dayLabel"></span>
+  </header>
+
+  <section class="card">
+    <div class="ringwrap">
+      <svg width="230" height="230" viewBox="0 0 230 230">
+        <circle cx="115" cy="115" r="100" fill="none" stroke="#262a33" stroke-width="16"/>
+        <circle id="ring" cx="115" cy="115" r="100" fill="none" stroke="var(--accent)" stroke-width="16"
+                stroke-linecap="round" stroke-dasharray="628.3" stroke-dashoffset="628.3"
+                style="transition:stroke-dashoffset .4s,stroke .3s"/>
+      </svg>
+      <div class="ringtxt">
+        <div class="big" id="remaining">0</div>
+        <div class="lbl" id="remLbl">liko šiandien</div>
+      </div>
+    </div>
+    <div class="sub">Šiandien atlikta <b id="done">0</b> iš <b id="target">0</b></div>
+
+    <div class="btns">
+      <button data-add="1">+1</button>
+      <button data-add="5">+5</button>
+      <button data-add="10">+10</button>
+      <button data-add="20">+20</button>
+    </div>
+    <div class="row">
+      <input id="custom" type="number" inputmode="numeric" min="1" placeholder="Kitas kiekis">
+      <button class="primary" id="addCustom">Pridėti</button>
+    </div>
+    <button class="ghost" id="undo">↶ Atšaukti paskutinį</button>
+  </section>
+
+  <section class="card">
+    <div class="debt" id="debtBox">
+      <div>
+        <h2 style="margin:0">Skola</h2>
+        <div class="note" id="debtNote">Neatlikti atsispaudimai iš ankstesnių dienų</div>
+      </div>
+      <div class="n" id="debt">0</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Paskutinės 14 dienų <span style="font-weight:400">(paspausk, kad pataisytum)</span></h2>
+    <ul class="hist" id="hist"></ul>
+  </section>
+
+  <section class="card">
+    <details id="settings">
+      <summary>⚙️ Nustatymai</summary>
+      <label>Pradėjau sekti šioje programėlėje nuo
+        <input type="date" id="startDate">
+      </label>
+      <label>Skola, susikaupusi iki tos datos
+        <input type="number" id="startDebt" inputmode="numeric" min="0">
+      </label>
+      <div class="note">Dienos nuo pradžios datos be įrašų laikomos praleistomis. Atsispaudimai virš dienos normos dengia skolą.</div>
+      <div class="note">Duomenys saugomi tik šiame telefone / naršyklėje.</div>
+      <button class="danger" id="reset">Ištrinti viską</button>
+    </details>
+  </section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const KEY = 'pushup-challenge-v1';
+const $ = id => document.getElementById(id);
+
+function pad(n){ return String(n).padStart(2,'0'); }
+function ymd(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+function parse(s){ const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); }
+function todayKey(){ return ymd(new Date()); }
+function dayOfYear(d){
+  const a = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  const b = Date.UTC(d.getFullYear(), 0, 1);
+  return (a - b) / 86400000 + 1;
+}
+function daysInYear(y){ return (y%4===0 && y%100!==0) || y%400===0 ? 366 : 365; }
+
+function load(){
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.log) return s; } catch(e){}
+  return { start: todayKey(), startDebt: 0, log: {}, undo: [] };
+}
+let state = load();
+if (!state.undo) state.undo = [];
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){} }
+
+function calc(){
+  const t = parse(todayKey());
+  const tKey = ymd(t);
+  const target = dayOfYear(t);
+  const done = state.log[tKey] || 0;
+  let req = 0, did = 0;
+  for (let d = parse(state.start); d < t; d.setDate(d.getDate()+1)) {
+    req += dayOfYear(d);
+    did += state.log[ymd(d)] || 0;
+  }
+  const surplus = Math.max(0, done - target);
+  const debt = Math.max(0, (Number(state.startDebt)||0) + req - did - surplus);
+  return { t, tKey, target, done, remaining: Math.max(0, target - done), debt };
+}
+
+function render(){
+  const c = calc();
+  $('dayLabel').textContent = 'Diena ' + c.target + ' / ' + daysInYear(c.t.getFullYear());
+  $('remaining').textContent = c.remaining === 0 ? '✓' : c.remaining;
+  $('remLbl').textContent = c.remaining === 0 ? 'šiandienai atlikta!' : 'liko šiandien';
+  $('done').textContent = c.done;
+  $('target').textContent = c.target;
+  const pct = Math.min(1, c.done / c.target);
+  const ring = $('ring');
+  ring.style.strokeDashoffset = 628.3 * (1 - pct);
+  ring.style.stroke = pct >= 1 ? 'var(--good)' : 'var(--accent)';
+
+  $('debt').textContent = c.debt;
+  $('debtBox').className = 'debt ' + (c.debt > 0 ? 'has' : 'zero');
+  $('debtNote').textContent = c.debt > 0
+    ? (c.remaining === 0 ? 'Tęsk — papildomi atsispaudimai dengia skolą' : 'Neatlikti atsispaudimai iš ankstesnių dienų')
+    : 'Skolos nėra 🎉';
+
+  const ul = $('hist'); ul.innerHTML = '';
+  const start = parse(state.start);
+  for (let i = 0; i < 14; i++) {
+    const d = new Date(c.t); d.setDate(d.getDate() - i);
+    const k = ymd(d), n = state.log[k] || 0, r = dayOfYear(d);
+    if (d < start && !state.log[k]) continue;
+    const li = document.createElement('li');
+    const label = i === 0 ? 'Šiandien' : i === 1 ? 'Vakar'
+      : d.toLocaleDateString('lt-LT', { weekday:'short', day:'numeric', month:'short' });
+    let status;
+    if (n >= r) status = '<span class="ok">✓</span>';
+    else if (i === 0) status = '<span style="color:var(--muted)">liko ' + (r - n) + '</span>';
+    else status = '<span class="miss">−' + (r - n) + '</span>';
+    li.innerHTML = '<span>' + label + '</span><span>' + n + ' / ' + r + ' &nbsp;' + status + '</span>';
+    li.onclick = () => editDay(k, r);
+    ul.appendChild(li);
+  }
+
+  $('startDate').value = state.start;
+  $('startDebt').value = state.startDebt || 0;
+}
+
+function toast(msg){
+  const el = $('toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 1600);
+}
+
+function add(n){
+  n = Math.floor(Number(n));
+  if (!n || n < 1) return;
+  const before = calc();
+  const k = todayKey();
+  state.log[k] = (state.log[k] || 0) + n;
+  state.undo.push({ k, n }); if (state.undo.length > 50) state.undo.shift();
+  save(); render();
+  const after = calc();
+  if (before.remaining > 0 && after.remaining === 0) toast('Šiandienos norma įvykdyta! 💪');
+  else toast('+' + n);
+}
+
+function editDay(k, r){
+  const cur = state.log[k] || 0;
+  const v = prompt('Atlikta atsispaudimų ' + k + ' (norma ' + r + '):', cur);
+  if (v === null) return;
+  const n = Math.max(0, Math.floor(Number(v)) || 0);
+  if (n) state.log[k] = n; else delete state.log[k];
+  if (parse(k) < parse(state.start)) state.start = k;
+  save(); render();
+}
+
+document.querySelectorAll('[data-add]').forEach(b => b.onclick = () => add(b.dataset.add));
+$('addCustom').onclick = () => { add($('custom').value); $('custom').value = ''; };
+$('custom').addEventListener('keydown', e => { if (e.key === 'Enter') $('addCustom').click(); });
+$('undo').onclick = () => {
+  const last = state.undo.pop();
+  if (!last) { toast('Nėra ką atšaukti'); return; }
+  state.log[last.k] = Math.max(0, (state.log[last.k] || 0) - last.n);
+  if (!state.log[last.k]) delete state.log[last.k];
+  save(); render(); toast('Atšaukta +' + last.n);
+};
+$('startDate').onchange = e => { if (e.target.value) { state.start = e.target.value; save(); render(); } };
+$('startDebt').onchange = e => { state.startDebt = Math.max(0, Math.floor(Number(e.target.value)) || 0); save(); render(); };
+$('reset').onclick = () => {
+  if (!confirm('Ištrinti visus įrašus ir nustatymus?')) return;
+  state = { start: todayKey(), startDebt: 0, log: {}, undo: [] };
+  save(); render();
+};
+
+if (Object.keys(state.log).length === 0) $('settings').open = true;
+document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+setInterval(render, 60000);
+render();
+</script>
+</body>
+</html>
