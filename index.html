@@ -158,7 +158,7 @@ function dayOfYear(d){
 function daysInYear(y){ return (y%4===0 && y%100!==0) || y%400===0 ? 366 : 365; }
 
 function load(){
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.log) return s; } catch(e){}
+  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.log && Object.keys(s.log).length) return s; } catch(e){}
   // Restored after lost phone: 107 debt on 2026-12-05, then 350/day from 12-05 to 12-11
   const log = {};
   for (let d = 5; d <= 11; d++) log['2026-12-' + pad(d)] = 350;
